@@ -4,147 +4,127 @@ import java.util.List;
 
 public class searchandsort {
 
-    // --- Problem 1: Transaction Data Structure ---
-    static class Transaction {
+    // Trade structure for Market Analysis
+    static class Trade {
         String id;
-        double fee;
-        long timestamp;
+        int volume;
 
-        public Transaction(String id, double fee, long timestamp) {
+        public Trade(String id, int volume) {
             this.id = id;
-            this.fee = fee;
-            this.timestamp = timestamp;
+            this.volume = volume;
         }
 
         @Override
         public String toString() {
-            return id + ":" + fee + (fee > 50 ? " [OUTLIER]" : "");
-        }
-    }
-
-    // --- Problem 2: Client Data Structure ---
-    static class Client {
-        String name;
-        int riskScore;
-        double accountBalance;
-
-        public Client(String name, int riskScore, double accountBalance) {
-            this.name = name;
-            this.riskScore = riskScore;
-            this.accountBalance = accountBalance;
-        }
-
-        @Override
-        public String toString() {
-            return name + ":" + riskScore;
+            return id + ":" + volume;
         }
     }
 
     // ============================================================
-    // PROBLEM 1 METHODS: TRANSACTION AUDIT
+    // MERGE SORT: O(n log n) - Stable & Guaranteed
     // ============================================================
+    public void mergeSort(Trade[] trades, int left, int right) {
+        if (left < right) {
+            int mid = left + (right - left) / 2;
 
-    public void bubbleSortTransactions(List<Transaction> list) {
-        int n = list.size();
-        int swaps = 0;
-        int passes = 0;
-        for (int i = 0; i < n - 1; i++) {
-            boolean swapped = false;
-            passes++;
-            for (int j = 0; j < n - i - 1; j++) {
-                if (list.get(j).fee > list.get(j + 1).fee) {
-                    Transaction temp = list.get(j);
-                    list.set(j, list.get(j + 1));
-                    list.set(j + 1, temp);
-                    swapped = true;
-                    swaps++;
-                }
+            mergeSort(trades, left, mid);
+            mergeSort(trades, mid + 1, right);
+
+            merge(trades, left, mid, right);
+        }
+    }
+
+    private void merge(Trade[] trades, int left, int mid, int right) {
+        int n1 = mid - left + 1;
+        int n2 = right - mid;
+
+        Trade[] L = new Trade[n1];
+        Trade[] R = new Trade[n2];
+
+        for (int i = 0; i < n1; ++i) L[i] = trades[left + i];
+        for (int j = 0; j < n2; ++j) R[j] = trades[mid + 1 + j];
+
+        int i = 0, j = 0, k = left;
+        while (i < n1 && j < n2) {
+            if (L[i].volume <= R[j].volume) { // "<=" ensures stability
+                trades[k] = L[i];
+                i++;
+            } else {
+                trades[k] = R[j];
+                j++;
             }
-            if (!swapped) break;
+            k++;
         }
-        System.out.println("BubbleSort (fees): " + list + " // " + passes + " passes, " + swaps + " swaps");
-    }
 
-    public void insertionSortTransactions(List<Transaction> list) {
-        for (int i = 1; i < list.size(); i++) {
-            Transaction key = list.get(i);
-            int j = i - 1;
-            // Sort by fee, then by timestamp (stable)
-            while (j >= 0 && (list.get(j).fee > key.fee ||
-                    (list.get(j).fee == key.fee && list.get(j).timestamp > key.timestamp))) {
-                list.set(j + 1, list.get(j));
-                j--;
-            }
-            list.set(j + 1, key);
-        }
-        System.out.println("InsertionSort (fee+ts): " + list);
+        while (i < n1) trades[k++] = L[i++];
+        while (j < n2) trades[k++] = R[j++];
     }
 
     // ============================================================
-    // PROBLEM 2 METHODS: RISK RANKING
+    // QUICK SORT: O(n log n) average - In-place (DESCENDING)
     // ============================================================
+    public void quickSortDesc(Trade[] trades, int low, int high) {
+        if (low < high) {
+            int pi = partitionDesc(trades, low, high);
+            quickSortDesc(trades, low, pi - 1);
+            quickSortDesc(trades, pi + 1, high);
+        }
+    }
 
-    public void bubbleSortRisk(Client[] clients) {
-        int n = clients.length;
-        int swaps = 0;
-        for (int i = 0; i < n - 1; i++) {
-            for (int j = 0; j < n - i - 1; j++) {
-                if (clients[j].riskScore > clients[j + 1].riskScore) {
-                    Client temp = clients[j];
-                    clients[j] = clients[j + 1];
-                    clients[j + 1] = temp;
-                    swaps++;
-                }
+    private int partitionDesc(Trade[] trades, int low, int high) {
+        // Using high element as pivot
+        int pivot = trades[high].volume;
+        int i = (low - 1);
+
+        for (int j = low; j < high; j++) {
+            // Change to ">" for descending order
+            if (trades[j].volume > pivot) {
+                i++;
+                Trade temp = trades[i];
+                trades[i] = trades[j];
+                trades[j] = temp;
             }
         }
-        System.out.println("Bubble (asc): " + Arrays.toString(clients) + " // Swaps: " + swaps);
-    }
+        Trade temp = trades[i + 1];
+        trades[i + 1] = trades[high];
+        trades[high] = temp;
 
-    public void insertionSortRiskDesc(Client[] clients) {
-        for (int i = 1; i < clients.length; i++) {
-            Client key = clients[i];
-            int j = i - 1;
-            // Sort by riskScore DESC, then accountBalance DESC
-            while (j >= 0 && (clients[j].riskScore < key.riskScore ||
-                    (clients[j].riskScore == key.riskScore && clients[j].accountBalance < key.accountBalance))) {
-                clients[j + 1] = clients[j];
-                j--;
-            }
-            clients[j + 1] = key;
-        }
-        System.out.println("Insertion (desc): " + Arrays.toString(clients));
+        return i + 1;
     }
 
     // ============================================================
-    // MAIN EXECUTION
+    // UTILITIES: MERGING SESSIONS & TOTAL VOLUME
     // ============================================================
+    public long computeTotalVolume(Trade[] trades) {
+        long total = 0;
+        for (Trade t : trades) total += t.volume;
+        return total;
+    }
 
     public static void main(String[] args) {
-        searchandsort app = new searchandsort();
+        searchandsort analyzer = new searchandsort();
 
-        // Testing Problem 1: Transactions
-        System.out.println("--- Problem 1: Transaction Audit ---");
-        List<Transaction> txns = new ArrayList<>();
-        txns.add(new Transaction("id1", 10.5, 1000));
-        txns.add(new Transaction("id2", 25.0, 930));
-        txns.add(new Transaction("id3", 5.0, 1015));
-
-        app.bubbleSortTransactions(new ArrayList<>(txns));
-        app.insertionSortTransactions(new ArrayList<>(txns));
-
-        // Testing Problem 2: Clients
-        System.out.println("\n--- Problem 2: Client Risk Ranking ---");
-        Client[] clients = {
-                new Client("clientC", 80, 5000),
-                new Client("clientA", 20, 12000),
-                new Client("clientB", 50, 8000)
+        Trade[] morning = {
+                new Trade("t3", 500),
+                new Trade("t1", 100),
+                new Trade("t2", 300)
         };
 
-        app.bubbleSortRisk(clients.clone());
-        app.insertionSortRiskDesc(clients);
+        // 1. Merge Sort (Ascending)
+        analyzer.mergeSort(morning, 0, morning.length - 1);
+        System.out.println("MergeSort (asc): " + Arrays.toString(morning));
 
-        System.out.print("Top 3 risks: ");
-        for(int i=0; i<3; i++) System.out.print(clients[i] + (i < 2 ? ", " : ""));
-        System.out.println();
+        // 2. Quick Sort (Descending)
+        Trade[] afternoon = {
+                new Trade("t3", 500),
+                new Trade("t1", 100),
+                new Trade("t2", 300)
+        };
+        analyzer.quickSortDesc(afternoon, 0, afternoon.length - 1);
+        System.out.println("QuickSort (desc): " + Arrays.toString(afternoon));
+
+        // 3. Combined Analysis
+        long total = analyzer.computeTotalVolume(morning);
+        System.out.println("Total Volume: " + total);
     }
 }
