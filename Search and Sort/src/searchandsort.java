@@ -2,128 +2,101 @@ import java.util.Arrays;
 
 public class searchandsort {
 
-    // Asset structure for Portfolio Management
-    static class Asset {
-        String ticker;
-        double returnRate;
-        double volatility;
+    // Simple structure for logs
+    static class Log {
+        String accountId;
+        String details;
 
-        public Asset(String ticker, double returnRate, double volatility) {
-            this.ticker = ticker;
-            this.returnRate = returnRate;
-            this.volatility = volatility;
+        public Log(String accountId, String details) {
+            this.accountId = accountId;
+            this.details = details;
         }
 
         @Override
         public String toString() {
-            return ticker + ":" + returnRate + "% (Vol:" + volatility + ")";
+            return accountId;
         }
     }
 
     // ============================================================
-    // MERGE SORT: Stable Asset Sorting (Ascending)
+    // LINEAR SEARCH: O(n)
     // ============================================================
-    public void mergeSortAssets(Asset[] assets, int left, int right) {
-        if (left < right) {
-            int mid = left + (right - left) / 2;
-            mergeSortAssets(assets, left, mid);
-            mergeSortAssets(assets, mid + 1, right);
-            merge(assets, left, mid, right);
-        }
-    }
-
-    private void merge(Asset[] assets, int left, int mid, int right) {
-        Asset[] temp = new Asset[right - left + 1];
-        int i = left, j = mid + 1, k = 0;
-
-        while (i <= mid && j <= right) {
-            // Stable: <= ensures order is preserved for equal returnRates
-            if (assets[i].returnRate <= assets[j].returnRate) {
-                temp[k++] = assets[i++];
-            } else {
-                temp[k++] = assets[j++];
+    public int linearSearchFirst(Log[] logs, String targetId) {
+        int comparisons = 0;
+        for (int i = 0; i < logs.length; i++) {
+            comparisons++;
+            if (logs[i].accountId.equals(targetId)) {
+                System.out.println("Linear Search: Found at index " + i + " with " + comparisons + " comparisons.");
+                return i;
             }
         }
-        while (i <= mid) temp[k++] = assets[i++];
-        while (j <= right) temp[k++] = assets[j++];
-
-        for (int p = 0; p < temp.length; p++) {
-            assets[left + p] = temp[p];
-        }
+        return -1;
     }
 
     // ============================================================
-    // QUICK SORT: Descending Returns + Ascending Volatility
-    // Strategy: Median-of-Three Pivot Selection
+    // BINARY SEARCH: O(log n)
+    // Requires pre-sorted array. Finds one occurrence and expands to count duplicates.
     // ============================================================
-    public void quickSortAssets(Asset[] assets, int low, int high) {
-        if (low < high) {
-            // Optimization: Median-of-Three pivot selection
-            int pivotIndex = partition(assets, low, high);
-            quickSortAssets(assets, low, pivotIndex - 1);
-            quickSortAssets(assets, pivotIndex + 1, high);
+    public void binarySearchAll(Log[] logs, String targetId) {
+        int low = 0;
+        int high = logs.length - 1;
+        int comparisons = 0;
+        int foundIndex = -1;
+
+        while (low <= high) {
+            comparisons++;
+            int mid = low + (high - low) / 2;
+            int res = targetId.compareTo(logs[mid].accountId);
+
+            if (res == 0) {
+                foundIndex = mid;
+                break;
+            } else if (res > 0) {
+                low = mid + 1;
+            } else {
+                high = mid - 1;
+            }
         }
-    }
 
-    private int partition(Asset[] assets, int low, int high) {
-        int mid = low + (high - low) / 2;
-
-        // Median-of-three logic: Sort low, mid, and high elements
-        if (assets[mid].returnRate > assets[low].returnRate) swap(assets, mid, low);
-        if (assets[high].returnRate > assets[low].returnRate) swap(assets, high, low);
-        if (assets[high].returnRate > assets[mid].returnRate) swap(assets, high, mid);
-
-        // Use mid as the pivot and move to high-1 for partitioning
-        Asset pivot = assets[mid];
-        swap(assets, mid, high - 1);
-
-        int i = low;
-        int j = high - 1;
-
-        while (true) {
-            // Finding elements that should be on the other side of pivot
-            // Primary: ReturnRate (DESC), Secondary: Volatility (ASC)
-            while (compareAssets(assets[++i], pivot) > 0);
-            while (compareAssets(assets[--j], pivot) < 0);
-            if (i >= j) break;
-            swap(assets, i, j);
+        if (foundIndex != -1) {
+            // Count occurrences by scanning left and right from the found index
+            int count = 1;
+            int left = foundIndex - 1;
+            while (left >= 0 && logs[left].accountId.equals(targetId)) {
+                count++;
+                left--;
+            }
+            int right = foundIndex + 1;
+            while (right < logs.length && logs[right].accountId.equals(targetId)) {
+                count++;
+                right++;
+            }
+            System.out.println("Binary Search: Found index " + foundIndex + " with " + comparisons + " comparisons. Total count: " + count);
+        } else {
+            System.out.println("Binary Search: ID not found.");
         }
-        swap(assets, i, high - 1);
-        return i;
-    }
-
-    private int compareAssets(Asset a, Asset b) {
-        if (a.returnRate != b.returnRate) {
-            return Double.compare(a.returnRate, b.returnRate); // Higher is better
-        }
-        // If returns are equal, lower volatility is better (ASC)
-        return Double.compare(b.volatility, a.volatility);
-    }
-
-    private void swap(Asset[] assets, int i, int j) {
-        Asset temp = assets[i];
-        assets[i] = assets[j];
-        assets[j] = temp;
     }
 
     public static void main(String[] args) {
-        searchandsort manager = new searchandsort();
+        searchandsort auditor = new searchandsort();
 
-        Asset[] portfolio = {
-                new Asset("AAPL", 12.0, 1.5),
-                new Asset("TSLA", 8.0, 3.2),
-                new Asset("GOOG", 15.0, 1.8),
-                new Asset("MSFT", 12.0, 1.1) // Tie with AAPL on return
+        // Sample Input
+        Log[] logs = {
+                new Log("accA", "tx1"),
+                new Log("accB", "tx2"),
+                new Log("accB", "tx3"),
+                new Log("accC", "tx4")
         };
 
-        // 1. Merge Sort (Ascending & Stable)
-        Asset[] mergeData = portfolio.clone();
-        manager.mergeSortAssets(mergeData, 0, mergeData.length - 1);
-        System.out.println("Merge Sort (Asc): " + Arrays.toString(mergeData));
+        // Note: For Binary Search, data must be sorted.
+        // Our sample is already sorted alphabetically.
 
-        // 2. Quick Sort (Desc Returns + Asc Volatility)
-        Asset[] quickData = portfolio.clone();
-        manager.quickSortAssets(quickData, 0, quickData.length - 1);
-        System.out.println("Quick Sort (Desc/Vol): " + Arrays.toString(quickData));
+        System.out.println("Logs: " + Arrays.toString(logs));
+
+        // 1. Linear Search
+        auditor.linearSearchFirst(logs, "accB");
+
+        // 2. Binary Search
+        auditor.binarySearchAll(logs, "accB");
     }
 }
