@@ -2,101 +2,68 @@ import java.util.Arrays;
 
 public class searchandsort {
 
-    // Simple structure for logs
-    static class Log {
-        String accountId;
-        String details;
-
-        public Log(String accountId, String details) {
-            this.accountId = accountId;
-            this.details = details;
-        }
-
-        @Override
-        public String toString() {
-            return accountId;
-        }
-    }
-
-    // ============================================================
-    // LINEAR SEARCH: O(n)
-    // ============================================================
-    public int linearSearchFirst(Log[] logs, String targetId) {
+    /**
+     * Linear Search: For unsorted bands
+     * Checks every element to find an exact threshold match.
+     */
+    public void linearSearchThreshold(int[] bands, int threshold) {
         int comparisons = 0;
-        for (int i = 0; i < logs.length; i++) {
+        boolean found = false;
+        for (int i = 0; i < bands.length; i++) {
             comparisons++;
-            if (logs[i].accountId.equals(targetId)) {
-                System.out.println("Linear Search: Found at index " + i + " with " + comparisons + " comparisons.");
-                return i;
+            if (bands[i] == threshold) {
+                System.out.println("Linear: threshold=" + threshold + " -> found at index " + i + " (" + comparisons + " comps)");
+                found = true;
+                break;
             }
         }
-        return -1;
+        if (!found) {
+            System.out.println("Linear: threshold=" + threshold + " -> not found (" + comparisons + " comps)");
+        }
     }
 
-    // ============================================================
-    // BINARY SEARCH: O(log n)
-    // Requires pre-sorted array. Finds one occurrence and expands to count duplicates.
-    // ============================================================
-    public void binarySearchAll(Log[] logs, String targetId) {
-        int low = 0;
-        int high = logs.length - 1;
-        int comparisons = 0;
-        int foundIndex = -1;
+    /**
+     * Binary Search: Floor and Ceiling
+     * Floor: Largest value <= target
+     * Ceiling: Smallest value >= target
+     */
+    public void binarySearchRange(int[] bands, int target) {
+        int low = 0, high = bands.length - 1;
+        int floor = -1, ceiling = -1;
+        int comps = 0;
 
         while (low <= high) {
-            comparisons++;
+            comps++;
             int mid = low + (high - low) / 2;
-            int res = targetId.compareTo(logs[mid].accountId);
 
-            if (res == 0) {
-                foundIndex = mid;
+            if (bands[mid] == target) {
+                floor = ceiling = bands[mid];
                 break;
-            } else if (res > 0) {
+            } else if (bands[mid] < target) {
+                floor = bands[mid]; // Potential floor
                 low = mid + 1;
             } else {
+                ceiling = bands[mid]; // Potential ceiling
                 high = mid - 1;
             }
         }
 
-        if (foundIndex != -1) {
-            // Count occurrences by scanning left and right from the found index
-            int count = 1;
-            int left = foundIndex - 1;
-            while (left >= 0 && logs[left].accountId.equals(targetId)) {
-                count++;
-                left--;
-            }
-            int right = foundIndex + 1;
-            while (right < logs.length && logs[right].accountId.equals(targetId)) {
-                count++;
-                right++;
-            }
-            System.out.println("Binary Search: Found index " + foundIndex + " with " + comparisons + " comparisons. Total count: " + count);
-        } else {
-            System.out.println("Binary Search: ID not found.");
-        }
+        System.out.println("Binary results for target " + target + " (" + comps + " comps):");
+        System.out.println("Floor: " + (floor == -1 ? "None" : floor));
+        System.out.println("Ceiling: " + (ceiling == -1 ? "None" : ceiling));
     }
 
     public static void main(String[] args) {
-        searchandsort auditor = new searchandsort();
+        searchandsort app = new searchandsort();
 
-        // Sample Input
-        Log[] logs = {
-                new Log("accA", "tx1"),
-                new Log("accB", "tx2"),
-                new Log("accB", "tx3"),
-                new Log("accC", "tx4")
-        };
+        // Sample Input: Sorted risk bands
+        int[] riskBands = {10, 25, 50, 100};
+        int threshold = 30;
 
-        // Note: For Binary Search, data must be sorted.
-        // Our sample is already sorted alphabetically.
+        // 1. Linear Search (Unsorted logic)
+        app.linearSearchThreshold(riskBands, threshold);
 
-        System.out.println("Logs: " + Arrays.toString(logs));
-
-        // 1. Linear Search
-        auditor.linearSearchFirst(logs, "accB");
-
-        // 2. Binary Search
-        auditor.binarySearchAll(logs, "accB");
+        // 2. Binary Search Floor/Ceiling
+        app.binarySearchRange(riskBands, threshold);
     }
 }
