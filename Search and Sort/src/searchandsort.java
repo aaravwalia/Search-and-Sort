@@ -1,13 +1,14 @@
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class searchandsort {
 
-    // Transaction inner class for data encapsulation
+    // --- Problem 1: Transaction Data Structure ---
     static class Transaction {
         String id;
         double fee;
-        long timestamp; // Represented as total minutes or epoch
+        long timestamp;
 
         public Transaction(String id, double fee, long timestamp) {
             this.id = id;
@@ -17,25 +18,41 @@ public class searchandsort {
 
         @Override
         public String toString() {
-            return id + ":" + fee + (timestamp > 0 ? "@" + timestamp : "");
+            return id + ":" + fee + (fee > 50 ? " [OUTLIER]" : "");
         }
     }
 
-    /**
-     * Bubble Sort: Optimized for small batches (<= 100)
-     * Requirement: Sort by fee ascending (Stable)
-     */
-    public void bubbleSort(List<Transaction> list) {
+    // --- Problem 2: Client Data Structure ---
+    static class Client {
+        String name;
+        int riskScore;
+        double accountBalance;
+
+        public Client(String name, int riskScore, double accountBalance) {
+            this.name = name;
+            this.riskScore = riskScore;
+            this.accountBalance = accountBalance;
+        }
+
+        @Override
+        public String toString() {
+            return name + ":" + riskScore;
+        }
+    }
+
+    // ============================================================
+    // PROBLEM 1 METHODS: TRANSACTION AUDIT
+    // ============================================================
+
+    public void bubbleSortTransactions(List<Transaction> list) {
         int n = list.size();
         int swaps = 0;
         int passes = 0;
-
         for (int i = 0; i < n - 1; i++) {
             boolean swapped = false;
             passes++;
             for (int j = 0; j < n - i - 1; j++) {
                 if (list.get(j).fee > list.get(j + 1).fee) {
-                    // Swap adjacent elements
                     Transaction temp = list.get(j);
                     list.set(j, list.get(j + 1));
                     list.set(j + 1, temp);
@@ -43,68 +60,91 @@ public class searchandsort {
                     swaps++;
                 }
             }
-            // Early termination if already sorted
             if (!swapped) break;
         }
         System.out.println("BubbleSort (fees): " + list + " // " + passes + " passes, " + swaps + " swaps");
     }
 
-    /**
-     * Insertion Sort: For medium batches (100–1,000)
-     * Requirement: Sort by fee, then timestamp (Stable)
-     */
-    public void insertionSort(List<Transaction> list) {
+    public void insertionSortTransactions(List<Transaction> list) {
         for (int i = 1; i < list.size(); i++) {
             Transaction key = list.get(i);
             int j = i - 1;
-
-            /*
-             * Move elements of list[0..i-1] that are greater than key
-             * to one position ahead of their current position.
-             * Stability is maintained using the '>' operator (not '>=')
-             */
-            while (j >= 0 && compareTransactions(list.get(j), key) > 0) {
+            // Sort by fee, then by timestamp (stable)
+            while (j >= 0 && (list.get(j).fee > key.fee ||
+                    (list.get(j).fee == key.fee && list.get(j).timestamp > key.timestamp))) {
                 list.set(j + 1, list.get(j));
-                j = j - 1;
+                j--;
             }
             list.set(j + 1, key);
         }
         System.out.println("InsertionSort (fee+ts): " + list);
     }
 
-    // Helper for multi-criteria sorting
-    private int compareTransactions(Transaction a, Transaction b) {
-        if (a.fee != b.fee) {
-            return Double.compare(a.fee, b.fee);
-        }
-        // If fees are equal, sort by timestamp
-        return Long.compare(a.timestamp, b.timestamp);
-    }
+    // ============================================================
+    // PROBLEM 2 METHODS: RISK RANKING
+    // ============================================================
 
-    public void flagOutliers(List<Transaction> list) {
-        List<String> outliers = new ArrayList<>();
-        for (Transaction t : list) {
-            if (t.fee > 50.0) {
-                outliers.add(t.id);
+    public void bubbleSortRisk(Client[] clients) {
+        int n = clients.length;
+        int swaps = 0;
+        for (int i = 0; i < n - 1; i++) {
+            for (int j = 0; j < n - i - 1; j++) {
+                if (clients[j].riskScore > clients[j + 1].riskScore) {
+                    Client temp = clients[j];
+                    clients[j] = clients[j + 1];
+                    clients[j + 1] = temp;
+                    swaps++;
+                }
             }
         }
-        System.out.println("High-fee outliers: " + (outliers.isEmpty() ? "none" : outliers));
+        System.out.println("Bubble (asc): " + Arrays.toString(clients) + " // Swaps: " + swaps);
     }
 
+    public void insertionSortRiskDesc(Client[] clients) {
+        for (int i = 1; i < clients.length; i++) {
+            Client key = clients[i];
+            int j = i - 1;
+            // Sort by riskScore DESC, then accountBalance DESC
+            while (j >= 0 && (clients[j].riskScore < key.riskScore ||
+                    (clients[j].riskScore == key.riskScore && clients[j].accountBalance < key.accountBalance))) {
+                clients[j + 1] = clients[j];
+                j--;
+            }
+            clients[j + 1] = key;
+        }
+        System.out.println("Insertion (desc): " + Arrays.toString(clients));
+    }
+
+    // ============================================================
+    // MAIN EXECUTION
+    // ============================================================
+
     public static void main(String[] args) {
-        searchandsort auditor = new searchandsort();
+        searchandsort app = new searchandsort();
 
-        // Sample Data (Timestamps converted to simple integer minutes for the example)
-        List<Transaction> dataForBubble = new ArrayList<>();
-        dataForBubble.add(new Transaction("id1", 10.5, 600)); // 10:00
-        dataForBubble.add(new Transaction("id2", 25.0, 570)); // 09:30
-        dataForBubble.add(new Transaction("id3", 5.0, 615));  // 10:15
+        // Testing Problem 1: Transactions
+        System.out.println("--- Problem 1: Transaction Audit ---");
+        List<Transaction> txns = new ArrayList<>();
+        txns.add(new Transaction("id1", 10.5, 1000));
+        txns.add(new Transaction("id2", 25.0, 930));
+        txns.add(new Transaction("id3", 5.0, 1015));
 
-        List<Transaction> dataForInsertion = new ArrayList<>(dataForBubble);
+        app.bubbleSortTransactions(new ArrayList<>(txns));
+        app.insertionSortTransactions(new ArrayList<>(txns));
 
-        // Run Sorting
-        auditor.bubbleSort(dataForBubble);
-        auditor.insertionSort(dataForInsertion);
-        auditor.flagOutliers(dataForInsertion);
+        // Testing Problem 2: Clients
+        System.out.println("\n--- Problem 2: Client Risk Ranking ---");
+        Client[] clients = {
+                new Client("clientC", 80, 5000),
+                new Client("clientA", 20, 12000),
+                new Client("clientB", 50, 8000)
+        };
+
+        app.bubbleSortRisk(clients.clone());
+        app.insertionSortRiskDesc(clients);
+
+        System.out.print("Top 3 risks: ");
+        for(int i=0; i<3; i++) System.out.print(clients[i] + (i < 2 ? ", " : ""));
+        System.out.println();
     }
 }
